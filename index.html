@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>房貸 / 房價試算器</title>
+  <script src="config.js"></script>
+  <style>
+    :root {
+      --bg: #eef1f4;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2b9a95;
+      --primary-dark: #247f7b;
+      --primary-soft: #e7f7f6;
+      --dark: #22252a;
+      --border: #d7dee7;
+      --shadow: 0 10px 24px rgba(16, 24, 40, 0.08);
+      --radius: 16px;
+      --hero-overlay: linear-gradient(180deg, rgba(0,0,0,.06), rgba(0,0,0,.45));
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    a { color: inherit; }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 16px 40px;
+    }
+
+    .hero {
+      position: relative;
+      margin-bottom: 18px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f6fffe 0%, #ebf9f7 100%);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(43, 154, 149, .12);
+    }
+
+    .hero.simple {
+      text-align: center;
+      padding: 36px 18px;
+    }
+
+    .hero.simple h1 {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 4vw, 42px);
+      letter-spacing: 2px;
+    }
+
+    .hero.simple p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .hero-image-wrap {
+      position: relative;
+      display: none;
+    }
+
+    .hero.has-image .hero-image-wrap {
+      display: block;
+    }
+
+    .hero img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--hero-overlay);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 20px;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0,0,0,.42);
+      display: none;
+    }
+
+    .hero.has-image .hero-content {
+      display: block;
+    }
+
+    .hero-content h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 40px);
+      letter-spacing: 1px;
+    }
+
+    .hero-content p {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .hero.has-image .hero-badges {
+      justify-content: flex-start;
+      margin-top: 14px;
+    }
+
+    .hero-badge {
+      border: 1px solid rgba(43, 154, 149, .18);
+      color: var(--primary-dark);
+      background: rgba(255,255,255,.75);
+      backdrop-filter: blur(3px);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .hero.has-image .hero-badge {
+      color: #fff;
+      background: rgba(0,0,0,.22);
+      border-color: rgba(255,255,255,.18);
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: #fff;
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 20px auto 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .tabs-wrap { text-align: center; }
+
+    .tab-btn {
+      border: 0;
+      background: #fff;
+      color: var(--primary-dark);
+      padding: 11px 18px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--dark);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .panel,
+    .result-card,
+    .contact-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--primary);
+    }
+
+    .panel {
+      padding: 22px;
+      margin-bottom: 22px;
+    }
+
+    .hidden { display: none !important; }
+
+    .field { margin-bottom: 18px; }
+
+    .label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+
+    .input-group {
+      display: flex;
+      align-items: stretch;
+      width: 100%;
+    }
+
+    .input-group input {
+      flex: 1;
+      border: 1px solid #a7d6d4;
+      border-right: 0;
+      min-width: 0;
+      height: 46px;
+      border-radius: 10px 0 0 10px;
+      padding: 0 14px;
+      font-size: 24px;
+      color: #495057;
+      background: #fff;
+      outline: none;
+    }
+
+    .input-group input:focus {
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .suffix {
+      min-width: 56px;
+      padding: 0 12px;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 0 10px 10px 0;
+      font-weight: 700;
+      border: 1px solid var(--primary);
+    }
+
+    .hint-title {
+      color: #111827;
+      font-size: 14px;
+      margin: 6px 0 2px;
+      font-weight: 600;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      margin: 12px 0 6px;
+    }
+
+    .preset-row button {
+      border: 1px solid var(--primary);
+      background: #fff;
+      color: var(--primary-dark);
+      height: 30px;
+      min-width: 44px;
+      padding: 0 12px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .preset-row button:first-child { border-radius: 8px 0 0 8px; }
+    .preset-row button:last-child { border-radius: 0 8px 8px 0; }
+    .preset-row button:only-child { border-radius: 8px; }
+    .preset-row button.active {
+      background: var(--dark);
+      color: #fff;
+      border-color: var(--dark);
+      font-weight: 700;
+    }
+
+    .cta-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .cta,
+    .secondary-cta {
+      width: 100%;
+      border: 0;
+      height: 48px;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cta {
+      background: var(--dark);
+      color: #fff;
+    }
+
+    .secondary-cta {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border: 1px solid rgba(43,154,149,.18);
+      font-size: 15px;
+      height: 44px;
+    }
+
+    .cta:hover,
+    .secondary-cta:hover { opacity: .94; }
+
+    .result-card {
+      padding: 22px;
+    }
+
+    .result-card h2 {
+      margin: 0 0 10px;
+      font-size: 34px;
+      letter-spacing: 1px;
+    }
+
+    .subttl {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 8px 0 16px;
+    }
+
+    .money-block {
+      margin: 20px 0;
+      padding-left: 16px;
+    }
+
+    .money-main {
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 800;
+      letter-spacing: 1px;
+      word-break: break-word;
+    }
+
+    .money-note {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .highlight {
+      margin-top: 22px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 2px;
+      padding: 14px 16px;
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-btn {
+      border: 1px solid var(--primary);
+      color: var(--primary-dark);
+      background: #fff;
+      height: 42px;
+      border-radius: 6px;
+      padding: 0 16px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .table-wrap {
+      margin-top: 12px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      background: #fff;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: right;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: center; }
+    th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 800;
+    }
+
+    .chart-section {
+      display: grid;
+      place-items: center;
+      gap: 14px;
+      margin-top: 32px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      color: #424242;
+    }
+
+    .legend {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 28px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .chart {
+      width: min(320px, 72vw);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: conic-gradient(var(--primary) 0deg, var(--primary) 90deg, #98c8c8 90deg, #98c8c8 360deg);
+      position: relative;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.8);
+    }
+
+    .chart::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.06);
+    }
+
+    .contact-card {
+      padding: 18px 20px;
+      margin-top: 22px;
+      border-top-width: 3px;
+    }
+
+    .contact-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .contact-card h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      font-size: 15px;
+    }
+
+    .contact-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .contact-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      border-radius: 10px;
+      text-decoration: none;
+      padding: 0 14px;
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid rgba(43,154,149,.16);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .mini {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .tabs-wrap, .panel, .contact-actions, .toggle-btn, .secondary-cta, .footer-note { display: none !important; }
+      .wrap { max-width: 100%; padding: 0; }
+      .result-card, .contact-card, .hero { box-shadow: none; border: 1px solid #ddd; }
+      .hidden { display: block !important; }
+      .table-wrap.hidden { display: block !important; }
+    }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 18px 12px 30px; }
+      .panel, .result-card { padding: 16px; }
+      .hero.simple h1 { letter-spacing: 1px; }
+      .input-group input { font-size: 21px; }
+      .money-main { font-size: 30px; }
+      .highlight { font-size: 24px; }
+      .hero-content { left: 16px; right: 16px; bottom: 16px; }
+      .contact-actions { display: grid; grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero simple" id="hero">
+      <div class="hero-image-wrap" id="heroImageWrap">
+        <img id="heroImage" alt="品牌主圖" />
+        <div class="hero-overlay"></div>
+      </div>
+      <div class="hero-content" id="heroContent">
+        <h1 id="heroTitleImage">房貸計算器</h1>
+        <p id="heroSubtitleImage">適合房仲提供客戶快速試算房貸與可負擔房價</p>
+        <div class="hero-badges" id="heroBadgesImage"></div>
+      </div>
+      <div id="heroSimpleContent">
+        <h1 id="heroTitleSimple">房貸計算器</h1>
+        <p id="heroSubtitleSimple">適合房仲提供客戶快速試算房貸與可負擔房價</p>
+        <div class="hero-badges" id="heroBadgesSimple"></div>
+      </div>
+    </div>
+
+    <div class="tabs-wrap">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="loan">房貸試算</button>
+      </div>
+    </div>
+
+    <section id="loan-panel" class="panel">
+      <div class="field">
+        <label class="label" for="loanAmount">貸款金額</label>
+        <div class="input-group">
+          <input id="loanAmount" type="number" min="1" step="1" value="800" />
+          <div class="suffix">萬元</div>
+        </div>
+        <div class="hint-title">請輸入有效的貸款金額</div>
+        <p class="hint">這是您向銀行借款的總金額，就像買房子時需要支付的總價款。</p>
+      </div>
+
+      <div class="field">
+        <label class="label" for="loanYears">貸款期限</label>
+        <div class="input-group">
+          <input id="loanYears" type="number" min="1" max="50" step="1" value="30" />
+          <div class="suffix">年</div>
+        </div>
+        <div class="preset-row" data-target="loanYears">
+          <button type="button">20年</button>
+          <button type="button" class="active">30年</button>
+          <button type="button">40年</button>
+          <button type="button">自訂</button>
+        </div>
+        <div class="hint-title">請輸入1-50年的貸款期限</div>
+        <p class="hint">這是您還清貸款的總時間，時間越長每月還款越輕鬆，但總利息會增加。</p>
+      </div>
+
+      <div class="field">
+        <label class="label" for="loanRate">貸款利率</label>
+        <div class="input-group">
+          <input id="loanRate" type="number" min="0.01" step="0.01" value="2.57" />
+          <div class="suffix">%</div>
+        </div>
+        <div class="hint-title">請輸入有效的利率</div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="graceMonths">寬限期間</label>
+        <div class="input-group">
+          <input id="graceMonths" type="number" min="0" max="60" step="1" value="36" />
+          <div class="suffix">月</div>
+        </div>
+        <div class="preset-row" data-target="graceMonths">
+          <button type="button">無</button>
+          <button type="button">1年</button>
+          <button type="button">2年</button>
+          <button type="button" class="active">3年</button>
+          <button type="button">4年</button>
+          <button type="button">5年</button>
+          <button type="button">自訂</button>
+        </div>
+        <div class="hint-title">請輸入有效的寬限期間</div>
+        <p class="hint">寬限期內只需支付利息不用還本金，適合資金暫時不足的購屋者。</p>
+      </div>
+
+      <div class="field">
+        <label class="label" for="loanFee">貸款費用</label>
+        <div class="input-group">
+          <input id="loanFee" type="number" min="0" step="1" value="8000" />
+          <div class="suffix">元</div>
+        </div>
+        <div class="hint-title">請輸入有效的貸款費用</div>
+      </div>
+
+      <div class="cta-row">
+        <button class="cta" id="calcLoanBtn" type="button">開始試算</button>
+        <button class="secondary-cta" id="resetLoanBtn" type="button">還原預設值</button>
+      </div>
+    </section>
+
+    <section id="loan-result" class="result-card hidden">
+      <div class="result-top">
+        <h2>計算結果</h2>
+      </div>
+      <div class="subttl">每月應繳金額：</div>
+
+      <div class="money-block">
+        <div class="money-main" id="loanGracePayment">第1~36月：17,133元</div>
+        <div class="money-note">寬限期</div>
+      </div>
+
+      <div class="money-block">
+        <div class="money-main" id="loanNormalPayment">第37月起：34,266元</div>
+        <div class="money-note">一般期間</div>
+      </div>
+
+      <div style="margin-top: 22px;">
+        <div class="result-top">
+          <div class="subttl" style="margin:0; font-size: 26px;">本息攤還表</div>
+          <button class="toggle-btn" id="toggleScheduleBtn" type="button">展開</button>
+        </div>
+        <div id="scheduleWrap" class="table-wrap hidden">
+          <table>
+            <thead>
+              <tr>
+                <th>期數</th>
+                <th>月付金</th>
+                <th>利息</th>
+                <th>本金</th>
+                <th>剩餘本金</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+
+
+    <section class="contact-card">
+      <div class="contact-header">
+        <h3>房仲聯絡資訊</h3>
+        <span class="mini" id="contactTip">///</span>
+      </div>
+      <div class="contact-grid">
+        <div><strong>專員：</strong><span id="agentName">王先生</span></div>
+        <div><strong>電話：</strong><span id="agentPhone">09xx-xxx-xxx</span></div>
+        <div><strong>LINE：</strong><span id="agentLine">@yourlineid</span></div>
+        <div><strong>門市：</strong><span id="agentStore">請改成你的店名</span></div>
+      </div>
+      <div class="contact-actions">
+        <a class="contact-link hidden" id="phoneLink" href="#">立即撥號</a>
+        <a class="contact-link hidden" id="lineLink" href="#" target="_blank" rel="noopener">LINE 諮詢</a>
+        <button class="contact-link" id="printBtn" type="button">列印 / 存成 PDF</button>
+      </div>
+      <div class="mini">試算結果僅供參考，實際核貸條件、利率及費用仍以銀行審核為準。</div>
+    </section>
+
+    <div class="footer-note">品牌圖請放在與 index.html 同資料夾；沒有圖片時會自動顯示純文字版首頁。</div>
+  </div>
+
+  <script>
+    const DEFAULT_CONFIG = {
+      brand: {
+        title: '房貸計算器',
+        subtitle: '適合房仲提供客戶快速試算房貸與可負擔房價',
+        heroImage: '',
+        badges: ['快速試算', '房貸 / 房價雙模式', '手機可用']
+      },
+      agent: {
+        name: '王先生',
+        phone: '09xx-xxx-xxx',
+        line: '@yourlineid',
+        store: '請改成你的店名',
+        lineUrl: '',
+        phoneUrl: ''
+      },
+      loanDefaults: {
+        loan: 800,
+        years: 30,
+        rate: 2.57,
+        grace: 36,
+        fee: 8000,
+        downPayment: 200,
+        monthlyBudget: 3,
+        priceYears: 20,
+        priceRate: 2.57
+      }
+    };
+
+    const APP_CONFIG = mergeConfig(DEFAULT_CONFIG, window.CONFIG || {});
+
+    const tabs = document.querySelectorAll('.tab-btn');
+    const loanPanel = document.getElementById('loan-panel');
+    const loanResult = document.getElementById('loan-result');
+    const scheduleBody = document.getElementById('scheduleBody');
+    const scheduleWrap = document.getElementById('scheduleWrap');
+    const toggleScheduleBtn = document.getElementById('toggleScheduleBtn');
+
+    function mergeConfig(base, extra) {
+      return {
+        brand: { ...base.brand, ...(extra.brand || {}) },
+        agent: { ...base.agent, ...(extra.agent || {}) },
+        loanDefaults: { ...base.loanDefaults, ...(extra.loanDefaults || {}) }
+      };
+    }
+
+    function formatMoney(n) {
+      return Math.round(n).toLocaleString('zh-Hant-TW');
+    }
+
+    function monthlyPayment(principal, annualRate, months) {
+      const r = annualRate / 12;
+      if (r === 0) return principal / months;
+      return principal * r / (1 - Math.pow(1 + r, -months));
+    }
+
+    function calculateApproxApr(loanAmount, annualRate, fee, totalMonths, graceMonths) {
+      const repayMonths = totalMonths - graceMonths;
+      const normalPay = monthlyPayment(loanAmount, annualRate, Math.max(repayMonths, 1));
+      const totalInterestGrace = (loanAmount * annualRate / 12) * graceMonths;
+      const totalRepayment = normalPay * repayMonths + totalInterestGrace + Number(fee);
+      const totalCost = totalRepayment - loanAmount;
+      return ((totalCost / loanAmount) / (totalMonths / 12)) * 100;
+    }
+
+    function generateSchedule(loanAmount, annualRate, totalMonths, graceMonths) {
+      const rows = [];
+      const monthlyRate = annualRate / 12;
+      let balance = loanAmount;
+      const repayMonths = totalMonths - graceMonths;
+      const payment = monthlyPayment(loanAmount, annualRate, Math.max(repayMonths, 1));
+
+      for (let m = 1; m <= totalMonths; m++) {
+        if (m <= graceMonths) {
+          const interest = balance * monthlyRate;
+          rows.push({ month: m, pay: interest, interest, principal: 0, balance });
+        } else {
+          const interest = balance * monthlyRate;
+          let principalPaid = payment - interest;
+          if (m === totalMonths || principalPaid > balance) {
+            principalPaid = balance;
+          }
+          const pay = interest + principalPaid;
+          balance = Math.max(0, balance - principalPaid);
+          rows.push({ month: m, pay, interest, principal: principalPaid, balance });
+        }
+      }
+      return rows;
+    }
+
+    function setActivePreset(row, matchText) {
+      if (!row) return;
+      row.querySelectorAll('button').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.trim() === matchText);
+      });
+    }
+
+    function updateYearPreset() {
+      const years = parseInt(document.getElementById('loanYears').value || 0, 10);
+      const row = document.querySelector('.preset-row[data-target="loanYears"]');
+      if (years === 20) return setActivePreset(row, '20年');
+      if (years === 30) return setActivePreset(row, '30年');
+      if (years === 40) return setActivePreset(row, '40年');
+      setActivePreset(row, '自訂');
+    }
+
+    function updateGracePreset() {
+      const months = parseInt(document.getElementById('graceMonths').value || 0, 10);
+      const row = document.querySelector('.preset-row[data-target="graceMonths"]');
+      const map = { 0: '無', 12: '1年', 24: '2年', 36: '3年', 48: '4年', 60: '5年' };
+      setActivePreset(row, map[months] || '自訂');
+    }
+
+    function renderBadges(targetId, badges) {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      el.innerHTML = '';
+      (badges || []).forEach(text => {
+        const span = document.createElement('span');
+        span.className = 'hero-badge';
+        span.textContent = text;
+        el.appendChild(span);
+      });
+    }
+
+    function applyHero() {
+      const hero = document.getElementById('hero');
+      const image = document.getElementById('heroImage');
+      const imageWrap = document.getElementById('heroImageWrap');
+      const titleSimple = document.getElementById('heroTitleSimple');
+      const subSimple = document.getElementById('heroSubtitleSimple');
+      const titleImage = document.getElementById('heroTitleImage');
+      const subImage = document.getElementById('heroSubtitleImage');
+
+      titleSimple.textContent = APP_CONFIG.brand.title;
+      subSimple.textContent = APP_CONFIG.brand.subtitle;
+      titleImage.textContent = APP_CONFIG.brand.title;
+      subImage.textContent = APP_CONFIG.brand.subtitle;
+
+      renderBadges('heroBadgesSimple', APP_CONFIG.brand.badges);
+      renderBadges('heroBadgesImage', APP_CONFIG.brand.badges);
+
+      if (!APP_CONFIG.brand.heroImage) {
+        hero.classList.add('simple');
+        hero.classList.remove('has-image');
+        imageWrap.style.display = 'none';
+        return;
+      }
+
+      image.src = APP_CONFIG.brand.heroImage;
+      image.onload = () => {
+        hero.classList.remove('simple');
+        hero.classList.add('has-image');
+        imageWrap.style.display = 'block';
+      };
+      image.onerror = () => {
+        hero.classList.add('simple');
+        hero.classList.remove('has-image');
+        imageWrap.style.display = 'none';
+      };
+    }
+
+    function applyAgent() {
+      document.getElementById('agentName').textContent = APP_CONFIG.agent.name;
+      document.getElementById('agentPhone').textContent = APP_CONFIG.agent.phone;
+      document.getElementById('agentLine').textContent = APP_CONFIG.agent.line;
+      document.getElementById('agentStore').textContent = APP_CONFIG.agent.store;
+
+      const phoneLink = document.getElementById('phoneLink');
+      const lineLink = document.getElementById('lineLink');
+
+      const phoneHref = APP_CONFIG.agent.phoneUrl || (APP_CONFIG.agent.phone ? `tel:${String(APP_CONFIG.agent.phone).replace(/[^\d+]/g, '')}` : '');
+      if (phoneHref && !phoneHref.endsWith('tel:')) {
+        phoneLink.href = phoneHref;
+        phoneLink.classList.remove('hidden');
+      }
+
+      const lineHref = APP_CONFIG.agent.lineUrl || '';
+      if (lineHref) {
+        lineLink.href = lineHref;
+        lineLink.classList.remove('hidden');
+      }
+    }
+
+    function applyDefaults() {
+      loanAmount.value = APP_CONFIG.loanDefaults.loan;
+      loanYears.value = APP_CONFIG.loanDefaults.years;
+      loanRate.value = APP_CONFIG.loanDefaults.rate;
+      graceMonths.value = APP_CONFIG.loanDefaults.grace;
+      loanFee.value = APP_CONFIG.loanDefaults.fee;
+
+      downPayment.value = APP_CONFIG.loanDefaults.downPayment;
+      monthlyBudget.value = APP_CONFIG.loanDefaults.monthlyBudget;
+      priceYears.value = APP_CONFIG.loanDefaults.priceYears;
+      priceRate.value = APP_CONFIG.loanDefaults.priceRate;
+
+      updateYearPreset();
+      updateGracePreset();
+    }
+
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        tabs.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        if (tab === 'loan') {
+          loanPanel.classList.remove('hidden');
+          pricePanel.classList.add('hidden');
+          priceResult.classList.add('hidden');
+        } else {
+          pricePanel.classList.remove('hidden');
+          loanPanel.classList.add('hidden');
+          loanResult.classList.add('hidden');
+        }
+      });
+    });
+
+    document.querySelectorAll('.preset-row').forEach(row => {
+      row.addEventListener('click', (e) => {
+        if (e.target.tagName !== 'BUTTON') return;
+        const targetId = row.dataset.target;
+        const input = document.getElementById(targetId);
+        const text = e.target.textContent.trim();
+        if (!input) return;
+
+        if (targetId === 'loanYears') {
+          if (text === '20年') input.value = 20;
+          if (text === '30年') input.value = 30;
+          if (text === '40年') input.value = 40;
+        }
+
+        if (targetId === 'graceMonths') {
+          if (text === '無') input.value = 0;
+          if (text === '1年') input.value = 12;
+          if (text === '2年') input.value = 24;
+          if (text === '3年') input.value = 36;
+          if (text === '4年') input.value = 48;
+          if (text === '5年') input.value = 60;
+        }
+
+        if (targetId === 'loanYears') updateYearPreset();
+        if (targetId === 'graceMonths') updateGracePreset();
+      });
+    });
+
+    document.getElementById('loanYears').addEventListener('input', updateYearPreset);
+    document.getElementById('graceMonths').addEventListener('input', updateGracePreset);
+
+    document.getElementById('calcLoanBtn').addEventListener('click', () => {
+      const loanAmountWan = parseFloat(document.getElementById('loanAmount').value);
+      const years = parseInt(document.getElementById('loanYears').value, 10);
+      const ratePercent = parseFloat(document.getElementById('loanRate').value);
+      const graceMonthsValue = parseInt(document.getElementById('graceMonths').value, 10);
+      const fee = parseFloat(document.getElementById('loanFee').value) || 0;
+
+      if (!(loanAmountWan > 0) || !(years >= 1 && years <= 50) || !(ratePercent > 0) || graceMonthsValue < 0 || graceMonthsValue > years * 12) {
+        alert('請確認輸入內容是否正確。');
+        return;
+      }
+
+      const loanAmountValue = loanAmountWan * 10000;
+      const annualRate = ratePercent / 100;
+      const totalMonths = years * 12;
+      const repayMonths = totalMonths - graceMonthsValue;
+      const gracePay = loanAmountValue * annualRate / 12;
+      const normalPay = repayMonths > 0 ? monthlyPayment(loanAmountValue, annualRate, repayMonths) : gracePay;
+      const apr = calculateApproxApr(loanAmountValue, annualRate, fee, totalMonths, graceMonthsValue);
+
+      document.getElementById('loanGracePayment').textContent = graceMonthsValue > 0
+        ? `第1~${graceMonthsValue}月：${formatMoney(gracePay)}元`
+        : `第1月起：${formatMoney(normalPay)}元`;
+      document.querySelector('#loanGracePayment + .money-note').textContent = graceMonthsValue > 0 ? '寬限期' : '無寬限期';
+
+      document.getElementById('loanNormalPayment').textContent = graceMonthsValue > 0
+        ? `第${graceMonthsValue + 1}月起：${formatMoney(normalPay)}元`
+        : `貸款期間：${formatMoney(normalPay)}元`;
+      document.querySelector('#loanNormalPayment + .money-note').textContent = graceMonthsValue > 0 ? '一般期間' : '本息均攤';
+
+
+      const schedule = generateSchedule(loanAmountValue, annualRate, totalMonths, graceMonthsValue);
+      scheduleBody.innerHTML = schedule.map(row => `
+        <tr>
+          <td>${row.month}</td>
+          <td>${formatMoney(row.pay)}</td>
+          <td>${formatMoney(row.interest)}</td>
+          <td>${formatMoney(row.principal)}</td>
+          <td>${formatMoney(row.balance)}</td>
+        </tr>
+      `).join('');
+
+      loanResult.classList.remove('hidden');
+      loanResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    toggleScheduleBtn.addEventListener('click', () => {
+      scheduleWrap.classList.toggle('hidden');
+      toggleScheduleBtn.textContent = scheduleWrap.classList.contains('hidden') ? '展開' : '收合';
+    });
+
+
+
+    document.getElementById('resetLoanBtn').addEventListener('click', () => {
+      loanAmount.value = APP_CONFIG.loanDefaults.loan;
+      loanYears.value = APP_CONFIG.loanDefaults.years;
+      loanRate.value = APP_CONFIG.loanDefaults.rate;
+      graceMonths.value = APP_CONFIG.loanDefaults.grace;
+      loanFee.value = APP_CONFIG.loanDefaults.fee;
+      updateYearPreset();
+      updateGracePreset();
+    });
+
+
+    document.getElementById('printBtn').addEventListener('click', () => {
+      if (loanResult.classList.contains('hidden') && priceResult.classList.contains('hidden')) {
+        document.getElementById('calcLoanBtn').click();
+      }
+      window.print();
+    });
+
+    applyHero();
+    applyAgent();
+    applyDefaults();
+    document.getElementById('calcLoanBtn').click();
+  </script>
+</body>
+</html>
